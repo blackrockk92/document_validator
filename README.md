@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Document Management System
 
-## Getting Started
+AI-alapú dokumentum validáló és kezelő rendszer.
 
-First, run the development server:
+## Funkciók
 
+### ✅ Implementált funkciók
+
+1. **Dokumentumtár** (`/`)
+   - Feltöltött dokumentumok megtekintése kártyás nézetben
+   - Keresés dokumentum név, típus vagy feltöltő szerint
+   - Szűrés validációs státusz alapján (Összes, Validáció alatt, Validált, Hibás)
+   - Statisztikák megjelenítése
+   - Real-time frissítés
+
+2. **Dokumentum feltöltés** (`/upload`)
+   - Drag & drop fájl feltöltés
+   - Dokumentum típus kiválasztása
+   - Feltöltő név megadása
+   - Támogatott formátumok: PDF, DOC, DOCX, TXT, JPG, PNG
+   - Sikeres/hiba üzenetek
+
+3. **AI Agent Validáció**
+   - Automatikus dokumentum validáció feltöltés után
+   - Szimuláció: 70% eséllyel validált, 30% eséllyel hibás
+   - 2 másodperces késleltetéssel szimulálja a feldolgozást
+   - Validációs megjegyzések tárolása
+
+4. **Chat interfész** (`/chat`)
+   - Interaktív chat a rendszerrel
+   - Dokumentum statistikák lekérdezése
+   - Típusok listázása
+   - Segítség és információk
+   - Valós idejű üzenetek
+
+5. **Karbantartó felület** (`/maintenance`)
+   - Dokumentum típusok hozzáadása
+   - Dokumentum típusok szerkesztése
+   - Dokumentum típusok törlése (ha nincs használatban)
+   - Törlés megerősítése
+
+## Technológiai Stack
+
+- **Frontend**: Next.js 14 (App Router)
+- **Adatbázis**: SQLite + Prisma ORM
+- **Validáció**: Zod schema validation
+- **Forms**: React Hook Form
+- **Date**: date-fns
+- **Icons**: Lucide React
+- **Styling**: Tailwind CSS
+
+## Telepítés és futtatás
+
+### 1. Függőségek telepítése
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Adatbázis inicializálása
+```bash
+npx prisma db push
+npx tsx prisma/seed.ts
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Fejlesztői szerver indítása
+```bash
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Az alkalmazás elérhető: http://localhost:3000
 
-## Learn More
+## Státuszok
 
-To learn more about Next.js, take a look at the following resources:
+- **PENDING**: Feltöltés után, validáció alatt
+- **VALIDATED**: AI Agent sikeresen validálta
+- **INVALID**: AI Agent hibásnak találta
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Design Rendszer
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+A teljes alkalmazás egy egységes Tailwind CSS design rendszert követ a Design Guidelines dokumentum alapján.
