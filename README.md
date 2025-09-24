@@ -39,6 +39,12 @@ AI-alapú dokumentum validáló és kezelő rendszer.
    - Dokumentum típusok törlése (ha nincs használatban)
    - Törlés megerősítése
 
+6. **Dokumentum törlés**
+   - Dokumentumok törlése bármilyen validációs státusszal
+   - Megerősítő dialógus törlés előtt
+   - Fizikai fájl és adatbázis rekord egyidejű törlése
+   - Optimista UI frissítés
+
 ## Technológiai Stack
 
 - **Frontend**: Next.js 14 (App Router)

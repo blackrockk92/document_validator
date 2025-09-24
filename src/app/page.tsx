@@ -44,6 +44,12 @@ export default function Home() {
     }
   }
 
+  const handleDocumentDelete = (documentId: string) => {
+    setDocuments(prevDocuments =>
+      prevDocuments.filter(doc => doc.id !== documentId)
+    )
+  }
+
   const filteredDocuments = documents.filter((doc) => {
     const matchesSearch =
       doc.originalName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -202,7 +208,11 @@ export default function Home() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredDocuments.map((document) => (
-              <DocumentCard key={document.id} document={document} />
+              <DocumentCard
+                key={document.id}
+                document={document}
+                onDelete={handleDocumentDelete}
+              />
             ))}
           </div>
         )}
