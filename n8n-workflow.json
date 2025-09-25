@@ -1,0 +1,213 @@
+{
+  "name": "Document PDF Validation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "87c04fdf-8cba-4a97-85f3-28d01e0ac092",
+        "options": {}
+      },
+      "id": "fc6c4b6e-ff94-4c40-9a5f-f5e7b1c6f6f4",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "87c04fdf-8cba-4a97-85f3-28d01e0ac092",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "functionCode": "// Validate and extract webhook data\nconst payload = $json;\n\n// Check if all required fields are present\nconst requiredFields = ['documentId', 'fileContentUrl', 'callbackUrl', 'mimeType'];\nconst missing = [];\n\nfor (const field of requiredFields) {\n  if (!payload[field]) {\n    missing.push(field);\n  }\n}\n\nif (missing.length > 0) {\n  throw new Error(`Missing required fields: ${missing.join(', ')}`);\n}\n\n// Validate URLs\nif (!payload.fileContentUrl.startsWith('http')) {\n  throw new Error(`Invalid fileContentUrl: ${payload.fileContentUrl}`);\n}\n\nif (!payload.callbackUrl.startsWith('http')) {\n  throw new Error(`Invalid callbackUrl: ${payload.callbackUrl}`);\n}\n\n// Only process PDF files\nif (!payload.mimeType.includes('pdf')) {\n  // For non-PDF files, return valid result\n  return [{\n    documentId: payload.documentId,\n    isValid: true,\n    validationNotes: `File type ${payload.mimeType} automatically approved`,\n    validatedAt: new Date().toISOString(),\n    callbackUrl: payload.callbackUrl,\n    skipExtraction: true\n  }];\n}\n\n// Return validated payload for PDF processing\nreturn [{\n  documentId: payload.documentId,\n  fileName: payload.fileName,\n  originalName: payload.originalName,\n  filePath: payload.filePath,\n  fileSize: payload.fileSize,\n  mimeType: payload.mimeType,\n  documentType: payload.documentType,\n  uploadedBy: payload.uploadedBy,\n  callbackUrl: payload.callbackUrl,\n  fileContentUrl: payload.fileContentUrl,\n  skipExtraction: false\n}];"
+      },
+      "id": "2a3b4c5d-6e7f-8g9h-ij0k-lmnopqrstuvw",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.function",
+      "position": [
+        460,
+        300
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.skipExtraction}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "3b4c5d6e-7f8g-9h0i-jklm-nopqrstuvwxy",
+      "name": "Skip Extraction?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        680,
+        300
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "url": "={{$json.fileContentUrl}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "4c5d6e7f-8g9h-0i1j-klmn-opqrstuvwxyz",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        900,
+        200
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "5d6e7f8g-9h0i-1j2k-lmno-pqrstuvwxyza",
+      "name": "Extract PDF Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        1120,
+        200
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "functionCode": "// Process extracted text and validate\nconst data = $input.first();\nconst previousData = $('Validate Input').first().json;\n\nlet extractedText = '';\nlet isValid = false;\nlet validationNotes = '';\n\nif (data && data.data) {\n  extractedText = data.data.toString();\n  \n  // Basic validation - customize based on your needs\n  if (!extractedText || extractedText.trim().length < 10) {\n    isValid = false;\n    validationNotes = 'PDF appears to be empty or unreadable';\n  } else {\n    // Add your validation logic here\n    const wordCount = extractedText.split(/\\s+/).length;\n    \n    if (wordCount > 10) {\n      isValid = true;\n      validationNotes = `PDF validation successful. Contains ${wordCount} words.`;\n    } else {\n      isValid = false;\n      validationNotes = `PDF contains insufficient content (${wordCount} words).`;\n    }\n  }\n} else {\n  isValid = false;\n  validationNotes = 'Failed to extract text from PDF';\n}\n\nreturn [{\n  documentId: previousData.documentId,\n  isValid: isValid,\n  validationNotes: validationNotes,\n  validatedAt: new Date().toISOString(),\n  callbackUrl: previousData.callbackUrl,\n  extractedText: extractedText.substring(0, 500) // Limit text length\n}];"
+      },
+      "id": "6e7f8g9h-0i1j-2k3l-mnop-qrstuvwxyzab",
+      "name": "Process Text",
+      "type": "n8n-nodes-base.function",
+      "position": [
+        1340,
+        200
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "url": "={{$json.callbackUrl}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"documentId\": \"{{$json.documentId}}\",\n  \"isValid\": {{$json.isValid}},\n  \"validationNotes\": \"{{$json.validationNotes}}\",\n  \"validatedAt\": \"{{$json.validatedAt}}\"\n}",
+        "options": {}
+      },
+      "id": "7f8g9h0i-1j2k-3l4m-nopq-rstuvwxyzabc",
+      "name": "Send Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1560,
+        300
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "url": "={{$json.callbackUrl}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"documentId\": \"{{$json.documentId}}\",\n  \"isValid\": {{$json.isValid}},\n  \"validationNotes\": \"{{$json.validationNotes}}\",\n  \"validatedAt\": \"{{$json.validatedAt}}\"\n}",
+        "options": {}
+      },
+      "id": "8g9h0i1j-2k3l-4m5n-opqr-stuvwxyzabcd",
+      "name": "Send Direct Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        900,
+        400
+      ],
+      "typeVersion": 3
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Skip Extraction?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Extraction?": {
+      "main": [
+        [
+          {
+            "node": "Send Direct Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Process Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Text": {
+      "main": [
+        [
+          {
+            "node": "Send Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "1"
+}

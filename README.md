@@ -84,3 +84,4 @@ Az alkalmazás elérhető: http://localhost:3000
 ## Design Rendszer
 
 A teljes alkalmazás egy egységes Tailwind CSS design rendszert követ a Design Guidelines dokumentum alapján.
+# document_validator

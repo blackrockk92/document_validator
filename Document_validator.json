@@ -1,0 +1,220 @@
+{
+  "name": "Document_validator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "document-validator",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        -64
+      ],
+      "id": "990ffaa7-ac2b-4336-bd71-9f3accb2d66b",
+      "name": "Webhook",
+      "webhookId": "document-validator-hook"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.fileContentUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        304,
+        -64
+      ],
+      "id": "0cee2fc6-6cb9-4556-a8c3-5fd2965c7598",
+      "name": "Download File"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        464,
+        -64
+      ],
+      "id": "1a82b351-7ed1-47eb-814e-95ad282b5faf",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Dokumentum validátor vagy. Elemezd a kinyert szöveges tartalmat és döntsd el, hogy megfelel-e a deklarált dokumentum típusnak.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You are a strict file-type validator.\n\nINPUTS:\n- DeclaredType: \"{{ $('Webhook').item.json.body.documentType }}\"\n- FileName: \"{{ $('Webhook').item.json.body.originalName }}\"\n- MimeType: \"{{ $('Webhook').item.json.body.mimeType }}\"\n- ExtractedContent: \"{{ $json.text }}\"\n\nTASK:\nEllenőrizd, hogy a kinyert szöveges tartalom (ExtractedContent) ténylegesen megfelel-e a DeclaredType-nak.\n\n- Csak a tartalom alapján dönts (ExtractedContent). A fájlnév, MIME és metadata nem elég önmagában.\n- Ha a tartalom nem olvasható, túl rövid, vagy nem egyértelmű → \"hibás\".\n- Típus-megfelelés esetén → \"validálva\".\n- Típus-nemmegfelelés esetén → \"hibás\".\n\nHEURISZTIKÁK (példák, nem kizárólagos):\n\n- \"számla\" (invoice): számla/Invoice felirat; számlaszám; kibocsátó és vevő adatai; dátum(ok); tételsorok; nettó/bruttó/ÁFA; összeg(ek), pénznem.\n- \"szerződés\": felek megnevezése; tárgy; hatály; jogi klauzulák; aláírási szakasz.\n- \"ajánlat/árajánlat\": tétellista, egységárak, érvényesség, szállítás/fizetési feltételek.\n- \"önéletrajz/CV\": személyes adatok, készségek, tapasztalat, időbélyegek, végzettség.\n- \"étlap/menü\": ételek/italok listája, leírások és árak, kategóriák (előétel, főétel, desszert).\n- \"banki kivonat\": tranzakciósorok, egyenleg, számlaszám, dátum, jóváírás/terhelés.\n\nDECISION RULE:\n\n- Ha az ExtractedContent mintázatai és entitásai erősen illeszkednek a DeclaredType-hoz → \"validálva\".\n- Egyébként → \"hibás\".\n\nOUTPUT FORMAT (IMPORTANT):\nVálaszként kizárólag EGY szót adj vissza, pontosan az alábbiak egyikét, kisbetűvel, ékezetekkel:\n\n- validálva\n- hibás\n\nNE adj vissza egyebet (nincs magyarázat, nincs JSON, nincs whitespace az elején/végén).\n\nEXAMPLES:\n\n- DeclaredType: \"számla\", ExtractedContent: tételsorok, számlaszám, ÁFA, nettó/bruttó → validálva\n- DeclaredType: \"számla\", ExtractedContent: ételnevek és árak, kategóriák (előétel/főétel) → hibás\n- DeclaredType: \"étlap\", ExtractedContent: tételsorok ÁFA-val, számlaszám, vevő/kibocsátó → hibás\n- DeclaredType: \"szerződés\", ExtractedContent: felek, jogi klauzulák, aláírás → validálva"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        624,
+        -64
+      ],
+      "id": "7d1968aa-61ea-4203-acca-0cdb76aa6865",
+      "name": "AI Document Validator"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        144
+      ],
+      "id": "e371f607-cb25-4af3-b59d-8b6222ce8a20",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "isfOFIpZZXl1PwKl",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"documentId\": $('Webhook').item.json.body.documentId,\n  \"status\": $json.text.trim(),\n  \"validationResult\": $json.text.trim() === 'validálva' ? 'valid' : 'invalid',\n  \"originalDocumentType\": $('Webhook').item.json.body.documentType\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        -64
+      ],
+      "id": "10ebdf04-167e-4001-bdc3-c0de78f17233",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "localhost:5678",
+            "connection": "keep-alive",
+            "content-type": "application/json",
+            "accept": "*/*",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node",
+            "accept-encoding": "gzip, deflate",
+            "content-length": "406"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "documentId": "cmfye3mf00009r80i0olan1mc",
+            "fileName": "1758742878778-2025-001.pdf",
+            "originalName": "2025-001.pdf",
+            "filePath": "/uploads/1758742878778-2025-001.pdf",
+            "fileSize": 23039,
+            "mimeType": "application/pdf",
+            "documentType": "Számla",
+            "uploadedBy": "adésfkj",
+            "callbackUrl": "http://localhost:3000/api/documents/validate-callback",
+            "fileContentUrl": "http://localhost:3000/api/uploads/1758742878778-2025-001.pdf"
+          },
+          "webhookUrl": "http://localhost:5678/webhook/87c04fdf-8cba-4a97-85f3-28d01e0ac092",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Download File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download File": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Document Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Document Validator": {
+      "main": [
+        [
+          {
+            "node": "Send Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Document Validator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5778ca25-71ac-4732-9c39-7362ee08b89d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "91e19e3ac91e5495bd9c18b89a488d84d03aab1a5ddfab109e3cacdf4399c45a"
+  },
+  "id": "UMKEiffStkcshF4C",
+  "tags": []
+}

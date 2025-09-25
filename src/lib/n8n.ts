@@ -8,6 +8,7 @@ interface N8NValidationRequest {
   documentType: string
   uploadedBy: string
   callbackUrl: string
+  fileContentUrl: string
 }
 
 interface N8NValidationResponse {
@@ -35,6 +36,34 @@ class N8NService {
       throw new Error('N8N webhook URL is not configured')
     }
 
+    // Validate the request payload before sending
+    const issues = []
+    if (!request.documentId) issues.push('documentId is missing')
+    if (!request.fileContentUrl) issues.push('fileContentUrl is missing')
+    if (!request.callbackUrl) issues.push('callbackUrl is missing')
+    if (request.fileContentUrl && !request.fileContentUrl.startsWith('http')) {
+      issues.push(`fileContentUrl is not a valid URL: ${request.fileContentUrl}`)
+    }
+    if (request.callbackUrl && !request.callbackUrl.startsWith('http')) {
+      issues.push(`callbackUrl is not a valid URL: ${request.callbackUrl}`)
+    }
+
+    if (issues.length > 0) {
+      console.error('N8N payload validation failed:', issues)
+      throw new Error(`Invalid N8N payload: ${issues.join(', ')}`)
+    }
+
+    console.log('Sending to N8N:', {
+      url: this.webhookUrl,
+      payload: {
+        ...request,
+        // Don't log sensitive data, just the structure
+        documentId: request.documentId,
+        fileContentUrl: request.fileContentUrl,
+        callbackUrl: request.callbackUrl
+      }
+    })
+
     try {
       const response = await fetch(this.webhookUrl, {
         method: 'POST',
@@ -46,10 +75,12 @@ class N8NService {
       })
 
       if (!response.ok) {
-        throw new Error(`N8N webhook failed: ${response.status} ${response.statusText}`)
+        const errorText = await response.text().catch(() => 'Unknown error')
+        console.error(`N8N webhook failed with status ${response.status}:`, errorText)
+        throw new Error(`N8N webhook failed: ${response.status} ${response.statusText} - ${errorText}`)
       }
 
-      console.log(`N8N validation triggered for document ${request.documentId}`)
+      console.log(`N8N validation triggered successfully for document ${request.documentId}`)
     } catch (error) {
       console.error('Failed to trigger N8N validation:', error)
       throw error

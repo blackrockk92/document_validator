@@ -49,7 +49,8 @@ Amikor egy dokumentum feltöltésre kerül, a rendszer elküld egy POST kérést
   "mimeType": "application/pdf",
   "documentType": "Invoice",
   "uploadedBy": "John Doe",
-  "callbackUrl": "https://your-app.com/api/documents/validate-callback"
+  "callbackUrl": "https://your-app.com/api/documents/validate-callback",
+  "fileContentUrl": "https://your-app.com/api/uploads/uploads/2024-01-01-document.pdf"
 }
 ```
 

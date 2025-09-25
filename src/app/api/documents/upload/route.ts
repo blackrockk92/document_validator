@@ -8,10 +8,17 @@ import { n8nService } from '@/lib/n8n'
 
 export async function POST(request: NextRequest) {
   try {
+    // Get user info from middleware headers
+    const userId = request.headers.get('x-user-id')
+    const username = request.headers.get('x-username')
+
+    if (!userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
     const data = await request.formData()
     const file: File | null = data.get('file') as unknown as File
     const documentTypeId = data.get('documentTypeId') as string
-    const uploadedBy = data.get('uploadedBy') as string
 
     if (!file) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 })
@@ -19,10 +26,6 @@ export async function POST(request: NextRequest) {
 
     if (!documentTypeId) {
       return NextResponse.json({ error: 'Document type is required' }, { status: 400 })
-    }
-
-    if (!uploadedBy) {
-      return NextResponse.json({ error: 'Uploader name is required' }, { status: 400 })
     }
 
     const documentType = await prisma.documentType.findUnique({
@@ -54,7 +57,8 @@ export async function POST(request: NextRequest) {
         fileSize: file.size,
         mimeType: file.type,
         documentTypeId,
-        uploadedBy,
+        uploadedBy: username || 'Unknown', // Keep legacy field for compatibility
+        uploadedById: userId, // New user relation
         validationStatus: ValidationStatus.PENDING
       },
       include: {
@@ -67,7 +71,9 @@ export async function POST(request: NextRequest) {
       try {
         const callbackUrl = `${request.nextUrl.origin}/api/documents/validate-callback`
 
-        await n8nService.triggerValidation({
+        const fileContentUrl = `${request.nextUrl.origin}/api${document.filePath}`
+
+        const n8nPayload = {
           documentId: document.id,
           fileName: document.fileName,
           originalName: document.originalName,
@@ -76,8 +82,28 @@ export async function POST(request: NextRequest) {
           mimeType: document.mimeType,
           documentType: document.documentType.name,
           uploadedBy: document.uploadedBy,
-          callbackUrl
-        })
+          callbackUrl,
+          fileContentUrl
+        }
+
+        // Debug: Send payload to debug endpoint first
+        try {
+          const debugResponse = await fetch(`${request.nextUrl.origin}/api/debug/n8n-payload`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(n8nPayload)
+          })
+          const debugResult = await debugResponse.json()
+          console.log('N8N Payload Debug Result:', debugResult)
+
+          if (debugResult.issues && debugResult.issues.length > 0) {
+            console.error('N8N Payload Issues Found:', debugResult.issues)
+          }
+        } catch (debugError) {
+          console.warn('Debug endpoint failed:', debugError)
+        }
+
+        await n8nService.triggerValidation(n8nPayload)
       } catch (error) {
         console.error('N8N validation trigger failed:', error)
         // Fallback to marking as failed validation

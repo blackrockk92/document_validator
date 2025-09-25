@@ -16,6 +16,23 @@ enum ValidationStatus {
   INVALID
 }
 
+enum UserRole {
+  ADMIN
+  USER
+}
+
+model User {
+  id        String     @id @default(cuid())
+  username  String     @unique
+  password  String
+  role      UserRole   @default(USER)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  documents Document[]
+
+  @@map("users")
+}
+
 model DocumentType {
   id        String     @id @default(cuid())
   name      String     @unique
@@ -34,7 +51,9 @@ model Document {
   documentTypeId   String
   documentType     DocumentType     @relation(fields: [documentTypeId], references: [id])
   validationStatus ValidationStatus @default(PENDING)
-  uploadedBy       String
+  uploadedBy       String           // legacy field for old documents
+  uploadedById     String?          // new field for user relation
+  uploadedByUser   User?            @relation(fields: [uploadedById], references: [id])
   uploadedAt       DateTime         @default(now())
   validatedAt      DateTime?
   validationNotes  String?

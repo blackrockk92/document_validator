@@ -6,9 +6,10 @@ import { existsSync } from 'fs'
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const params = await context.params
     const documentId = params.id
 
     if (!documentId) {
@@ -62,9 +63,10 @@ export async function DELETE(
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const params = await context.params
     const documentId = params.id
 
     if (!documentId) {

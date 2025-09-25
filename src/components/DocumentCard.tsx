@@ -5,12 +5,15 @@ import { format } from 'date-fns'
 import { hu } from 'date-fns/locale'
 import { FileText, Clock, CheckCircle, XCircle, User, Calendar, Trash2 } from 'lucide-react'
 import { ValidationStatus } from '@prisma/client'
+import DocumentPreviewModal from './DocumentPreviewModal'
 
 interface Document {
   id: string
   fileName: string
   originalName: string
+  filePath: string
   fileSize: number
+  mimeType: string
   uploadedBy: string
   uploadedAt: string
   validationStatus: ValidationStatus
@@ -28,6 +31,7 @@ interface DocumentCardProps {
 
 export default function DocumentCard({ document, onDelete }: DocumentCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const getStatusColor = (status: ValidationStatus) => {
     switch (status) {
@@ -170,7 +174,10 @@ export default function DocumentCard({ document, onDelete }: DocumentCardProps) 
 
       <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
         <div className="flex gap-2">
-          <button className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+          <button
+            onClick={() => setShowPreview(true)}
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          >
             Dokumentum megtekintése
           </button>
           {onDelete && (
@@ -228,6 +235,13 @@ export default function DocumentCard({ document, onDelete }: DocumentCardProps) 
           </div>
         </div>
       )}
+
+      {/* Document Preview Modal */}
+      <DocumentPreviewModal
+        document={document}
+        isOpen={showPreview}
+        onClose={() => setShowPreview(false)}
+      />
     </div>
   )
 }
